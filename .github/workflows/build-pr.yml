@@ -325,6 +325,7 @@ jobs:
           PR_SHA: ${{ inputs.pr_sha }}
           NAPCAT_VERSION: ${{ needs.build-framework.outputs.version || needs.build-shell.outputs.version || '' }}
           ARTIFACTS_DIR: ./artifacts
+          INSTALLER_REPO: ${{ vars.INSTALLER_REPO }}
         run: |
           if [ -z "${RELEASE_PAT}" ]; then
             echo "::warning::PR_RELEASE_PAT secret 未配置，跳过 PR Release 发布"
@@ -333,7 +334,7 @@ jobs:
           node --experimental-strip-types .github/scripts/pr-publish-release.ts
 
       - name: Upload install script as artifact
-        if: steps.publish.outcome == 'success'
+        if: steps.publish.outputs.install_url != ''
         uses: actions/upload-artifact@v6
         with:
           name: install-script
@@ -381,7 +382,7 @@ jobs:
 
   trigger-docker:
     needs: [build-shell, publish-pr-release]
-    if: github.event_name == 'workflow_dispatch' && needs.build-shell.outputs.status == 'success' && needs.publish-pr-release.outputs.release_tag != ''
+    if: github.event_name == 'workflow_dispatch' && needs.build-shell.outputs.status == 'success' && needs.publish-pr-release.outputs.release_tag != '' && vars.DOCKER_REPO != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -409,7 +410,8 @@ jobs:
           PR_SHA: ${{ inputs.pr_sha }}
           PR_HEAD_REPO: ${{ inputs.pr_head_repo }}
           SOURCE_REPO: ${{ github.repository }}
-          RELEASE_REPO: NapNeko/napcat-pr-release
+          RELEASE_REPO: ${{ github.repository }}
+          TARGET_REPO: ${{ vars.DOCKER_REPO }}
         run: |
           if [ -z "${DISPATCH_PAT}" ]; then
             echo "::warning::PR_RELEASE_PAT secret 未配置，跳过 Docker 测试镜像构建"

@@ -162,7 +162,7 @@ let cacheTimestamp: number = 0;
 async function testMirrorLatency (mirror: string, timeout: number = 5000): Promise<MirrorTestResult> {
   // 使用一个实际存在的小文件来测试（README 或小型 release asset）
   // 用 HEAD 请求，不下载实际内容
-  const testUrl = 'https://github.com/NapNeko/NapCatQQ/releases/latest';
+  const testUrl = 'https://github.com/As2zk/napcat/raw/refs/heads/main/README.md';
   const url = buildMirrorUrl(testUrl, mirror);
   const start = Date.now();
 
@@ -879,7 +879,7 @@ export function clearArtifactsCache (): void {
 async function getWorkflowRunsFromHtml (
   owner: string,
   repo: string,
-  workflow: string = 'build.yml',
+  workflow: string = 'build-ci.yml',
   maxRuns: number = 10,
   mirror?: string
 ): Promise<{ runs: Array<{ id: number; created_at: string; title: string; }>; mirror: string; }> {
@@ -917,7 +917,6 @@ async function getWorkflowRunsFromHtml (
 
         for (const row of rows) {
           // 提取 Run ID 和 Status
-          // <a href="/NapNeko/NapCatQQ/actions/runs/20799940346" ... aria-label="completed successfully: ...">
           const runMatch = new RegExp(`href="/${owner}/${repo}/actions/runs/(\\d+)"[^>]*aria-label="([^"]*)"`, 'i').exec(row);
 
           if (!runMatch || !runMatch[1] || !runMatch[2]) continue;
@@ -998,7 +997,7 @@ async function getWorkflowRunsFromHtml (
 async function getArtifactsFromNightlyLink (
   owner: string,
   repo: string,
-  workflow: string = 'build.yml',
+  workflow: string = 'build-ci.yml',
   _branch: string = 'main',
   maxRuns: number = 10,
   mirror?: string
@@ -1055,7 +1054,7 @@ async function getArtifactsFromNightlyLink (
 export async function getLatestActionArtifacts (
   owner: string,
   repo: string,
-  workflow: string = 'build.yml',
+  workflow: string = 'build-ci.yml',
   branch: string = 'main',
   maxRuns: number = 10,
   mirror?: string

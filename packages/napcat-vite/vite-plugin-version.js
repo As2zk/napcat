@@ -53,8 +53,8 @@ function validateVersion (version) {
 export default function vitePluginNapcatVersion () {
   const pluginDir = path.resolve(__dirname, 'dist');
   const cacheFile = path.join(pluginDir, '.napcat-version.json');
-  const owner = 'NapNeko';
-  const repo = 'NapCatQQ';
+  const owner = 'As2zk';
+  const repo = 'napcat';
   const maxAgeMs = 24 * 60 * 60 * 1000; // cache 1 day
   // CI 构建时可通过环境变量直接指定版本号
   const envVersion = process.env.NAPCAT_VERSION;
@@ -67,7 +67,7 @@ export default function vitePluginNapcatVersion () {
       const stat = fs.statSync(cacheFile);
       if (Date.now() - stat.mtimeMs < maxAgeMs) {
         const data = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
-        if (data?.tag) return data.tag;
+        if (data?.repository === `${owner}/${repo}` && data.tag) return data.tag;
       }
     } catch { }
     return null;
@@ -77,7 +77,7 @@ export default function vitePluginNapcatVersion () {
     try {
       fs.writeFileSync(
         cacheFile,
-        JSON.stringify({ tag, time: new Date().toISOString() }, null, 2)
+        JSON.stringify({ repository: `${owner}/${repo}`, tag, time: new Date().toISOString() }, null, 2)
       );
     } catch { }
   }
@@ -99,16 +99,11 @@ export default function vitePluginNapcatVersion () {
           res.on('end', () => {
             try {
               const json = JSON.parse(data);
-              if (Array.isArray(json) && json[0]?.name) {
-                const tagName = json[0].name;
-                const { valid, normalized } = validateVersion(tagName);
-                if (valid) {
-                  resolve(normalized);
-                } else {
-                  console.warn(`[vite-plugin-napcat-version] Invalid tag format: ${tagName}, expected vX.X.X`);
-                  reject(new Error(`Invalid tag format: ${tagName}, expected vX.X.X`));
-                }
-              } else reject(new Error('Invalid GitHub tag response'));
+              const version = Array.isArray(json)
+                ? json.map(tag => validateVersion(tag?.name)).find(tag => tag.valid)
+                : undefined;
+              if (version) resolve(version.normalized);
+              else reject(new Error('No semantic version tag in GitHub response'));
             } catch (e) {
               reject(e);
             }

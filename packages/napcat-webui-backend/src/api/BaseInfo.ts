@@ -1,14 +1,11 @@
 import { RequestHandler } from 'express';
 import { WebUiDataRuntime } from '@/napcat-webui-backend/src/helper/Data';
 
-import { sendSuccess, sendError } from '@/napcat-webui-backend/src/utils/response';
-import { WebUiConfig, webUiPathWrapper } from '@/napcat-webui-backend/index';
+import { sendSuccess } from '@/napcat-webui-backend/src/utils/response';
+import { WebUiConfig } from '@/napcat-webui-backend/index';
 import { getLatestTag, getAllTags, compareSemVer } from 'napcat-common/src/helper';
 import { getLatestActionArtifacts, getMirrorConfig } from '@/napcat-common/src/mirror';
 import { NapCatCoreWorkingEnv } from '@/napcat-webui-backend/src/types';
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 
 export const GetNapCatVersion: RequestHandler = (_, res) => {
   const data = WebUiDataRuntime.GetNapCatVersion();
@@ -94,7 +91,7 @@ export const getAllReleasesHandler: RequestHandler = async (req, res) => {
     // 获取 Action Artifacts（仅当需要时）
     if (needActions) {
       try {
-        const { artifacts, mirror: actionMirror } = await getLatestActionArtifacts('NapNeko', 'NapCatQQ', 'build.yml', 'main', 10, mirror);
+        const { artifacts, mirror: actionMirror } = await getLatestActionArtifacts('As2zk', 'napcat', 'build-ci.yml', 'main', 10, mirror);
 
         // 根据当前工作环境自动过滤对应的 artifact 类型
         const isFramework = WebUiDataRuntime.getWorkingEnv() === NapCatCoreWorkingEnv.Framework;
@@ -180,15 +177,4 @@ export const SetThemeConfigHandler: RequestHandler = async (req, res) => {
 export const GetMirrorsHandler: RequestHandler = (_, res) => {
   const config = getMirrorConfig();
   sendSuccess(res, { mirrors: config.fileMirrors });
-};
-
-export const GetNapCatFileHashHandler: RequestHandler = (_, res) => {
-  try {
-    const filePath = path.join(webUiPathWrapper.binaryPath, 'napcat.mjs');
-    const fileBuffer = fs.readFileSync(filePath);
-    const hash = crypto.createHash('sha512').update(fileBuffer).digest('hex');
-    sendSuccess(res, { hash, file: 'napcat.mjs', algorithm: 'sha512' });
-  } catch (error) {
-    sendError(res, `无法计算 napcat.mjs 的 hash：${(error as Error).message}`);
-  }
 };

@@ -35,6 +35,7 @@ jobs:
           echo "version=${version}" >> $GITHUB_OUTPUT
 
   publish-schema:
+    if: vars.DOCS_REPO != ''
     needs: get-version
     runs-on: ubuntu-latest
     steps:
@@ -64,7 +65,7 @@ jobs:
       - name: Checkout NapCatDocs
         uses: actions/checkout@v5
         with:
-          repository: NapNeko/NapCatDocs
+          repository: ${{ vars.DOCS_REPO }}
           token: ${{ secrets.NAPCAT_BUILD }}
           path: napcat-docs
 
@@ -86,8 +87,11 @@ jobs:
           git push
 
   shell-docker:
+    if: vars.DOCKER_REPO != ''
     needs: get-version
     runs-on: ubuntu-latest
+    env:
+      TARGET_REPO: ${{ vars.DOCKER_REPO }}
     steps:
       - name: Trigger NapCat-Docker docker-publish workflow
         env:
@@ -97,11 +101,14 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/NapNeko/NapCat-Docker/actions/workflows/docker-publish.yml/dispatches \
+            "https://api.github.com/repos/${TARGET_REPO}/actions/workflows/docker-publish.yml/dispatches" \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\"}}"
 
   framework-docker:
+    if: vars.FRAMEWORK_DOCKER_REPO != ''
     runs-on: ubuntu-latest
+    env:
+      TARGET_REPO: ${{ vars.FRAMEWORK_DOCKER_REPO }}
     steps:
       - name: Trigger NapCat-Framework-Docker docker-publish workflow
         env:
@@ -110,12 +117,15 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/NapNeko/NapCat.Docker.Framework/actions/workflows/docker-image.yml/dispatches \
+            "https://api.github.com/repos/${TARGET_REPO}/actions/workflows/docker-image.yml/dispatches" \
             -d '{"ref":"main"}'
 
   appimage:
+    if: vars.APPIMAGE_REPO != ''
     needs: get-version
     runs-on: ubuntu-latest
+    env:
+      TARGET_REPO: ${{ vars.APPIMAGE_REPO }}
     steps:
       - name: Trigger NapCat AppImage build workflow
         env:
@@ -126,13 +136,15 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/NapNeko/NapCatAppImageBuild/actions/workflows/release.yml/dispatches \
+            "https://api.github.com/repos/${TARGET_REPO}/actions/workflows/release.yml/dispatches" \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\",\"qq_version_x86_64\":\"${{ env.QQ_URL_X86_64 }}\",\"qq_version_arm64\":\"${{ env.QQ_URL_ARM64 }}\"}}"
 
   node-shell:
+    if: vars.NODE_LOADER_REPO != ''
     needs: get-version
     runs-on: ubuntu-latest
     env:
+      TARGET_REPO: ${{ vars.NODE_LOADER_REPO }}
       GH_TOKEN: ${{ secrets.NAPCAT_BUILD }}
       NAPCAT_VERSION: ${{ needs.get-version.outputs.latest_tag }}
     steps:
@@ -142,7 +154,7 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/NapNeko/NapCatLinuxNodeLoader/actions/workflows/release.yml/dispatches \
+            "https://api.github.com/repos/${TARGET_REPO}/actions/workflows/release.yml/dispatches" \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\",\"qq_url_amd64\":\"${{ env.QQ_URL_X86_64 }}\",\"qq_url_arm64\":\"${{ env.QQ_URL_ARM64 }}\"}}"
 
       - name: Trigger NapCat NodeLoader docker workflow
@@ -151,5 +163,5 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/NapNeko/NapCatLinuxNodeLoader/actions/workflows/docker-publish.yml/dispatches \
+            "https://api.github.com/repos/${TARGET_REPO}/actions/workflows/docker-publish.yml/dispatches" \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\",\"qq_url_amd64\":\"${{ env.QQ_URL_X86_64 }}\",\"qq_url_arm64\":\"${{ env.QQ_URL_ARM64 }}\"}}"

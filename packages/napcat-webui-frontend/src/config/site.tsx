@@ -89,7 +89,7 @@ export const siteConfig = {
     },
   ] as MenuItem[],
   links: {
-    github: 'https://github.com/NapNeko/NapCatQQ',
-    docs: 'https://napcat.napneko.icu/',
+    github: 'https://github.com/As2zk/napcat',
+    docs: 'https://github.com/As2zk/napcat#readme',
   },
 };

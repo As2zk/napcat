@@ -63,7 +63,7 @@ const changes = commits.split('\n').filter(Boolean).map(commit => {
 const notes = [
   `# NapCat ${currentVersion.tag}`,
   '',
-  '[使用文档](https://napneko.github.io/) · [Shell 安装与兼容说明](https://napneko.github.io/guide/boot/Shell)',
+  `[项目说明](${repositoryUrl}/blob/${currentVersion.tag}/README.md)`,
   '',
   '## 更新',
   '',

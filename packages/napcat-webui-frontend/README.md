@@ -19,7 +19,7 @@
 
 # Related Projects
 
-- [NapCat](https://github.com/NapNeko/NapCatQQ/)
+- [NapCat](https://github.com/As2zk/napcat/)
 - [Karin](https://github.com/KarinJS/Karin/)
 
 # Thanks to

@@ -211,7 +211,7 @@ export function generateResultComment (
       '```',
       '',
       `> 📦 [查看 Release 页面](${installInfo.releaseUrl})`,
-      '> ⚠️ 此为 PR 测试版本，约 5 天后会被自动清理。'
+      '> ⚠️ 此为 PR 测试版本。'
     );
   } else if (publishFailed) {
     lines.push(

@@ -11,9 +11,9 @@
  *   PR_NUMBER      - PR 编号
  *   PR_SHA         - PR HEAD 提交 SHA
  *   PR_HEAD_REPO   - PR 源仓库 (owner/repo)
- *   SOURCE_REPO    - 当前仓库 (默认 NapNeko/NapCatQQ)
- *   RELEASE_REPO   - PR release 仓库 (默认 NapNeko/napcat-pr-release)
- *   TARGET_REPO    - Docker 仓库 (默认 NapNeko/NapCat-Docker)
+ *   SOURCE_REPO    - 当前仓库 (默认 As2zk/napcat)
+ *   RELEASE_REPO   - PR release 仓库 (默认当前发布仓库)
+ *   TARGET_REPO    - Docker 仓库 (由仓库变量配置)
  */
 
 import { GitHubAPI, getEnv } from './lib/github.ts';
@@ -27,9 +27,9 @@ async function main (): Promise<void> {
   const prNumber = getEnv('PR_NUMBER', true);
   const prSha = getEnv('PR_SHA', true);
   const prHeadRepo = getEnv('PR_HEAD_REPO') || '';
-  const sourceRepo = getEnv('SOURCE_REPO') || 'NapNeko/NapCatQQ';
-  const releaseRepo = getEnv('RELEASE_REPO') || 'NapNeko/napcat-pr-release';
-  const targetRepo = getEnv('TARGET_REPO') || 'NapNeko/NapCat-Docker';
+  const sourceRepo = getEnv('SOURCE_REPO') || 'As2zk/napcat';
+  const releaseRepo = getEnv('RELEASE_REPO') || sourceRepo;
+  const targetRepo = getEnv('TARGET_REPO', true)!;
 
   const [targetOwner, targetRepoName] = targetRepo.split('/');
   const [sourceOwner, sourceRepoName] = sourceRepo.split('/');

@@ -27,6 +27,7 @@ describe('QQ AppID lookup', () => {
     ['3.2.32-52194', 'arm64', 537379448],
     ['3.2.33-52892', 'x64', 537382855],
     ['3.2.33-52892', 'arm64', 537382856],
+    ['3.2.35-54395', 'x64', 537403759],
   ] as const)('uses the scanned AppID for Linux %s %s', (version, arch, appid) => {
     Object.defineProperty(process, 'arch', { ...archDescriptor, value: arch });
     vi.mocked(info.getFullQQVersion).mockReturnValue(version);

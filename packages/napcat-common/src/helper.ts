@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'fs';
 import os from 'node:os';
 import { QQVersionConfigType, QQLevel } from './types';
-import { compareSemVer } from './version';
+import { compareSemVer, isValidSemVer } from './version';
 import { getAllGitHubTags as getAllTagsFromMirror } from './mirror';
 
 // 导出 compareSemVer 供其他模块使用
@@ -250,7 +250,8 @@ export function parseAppidFromMajor (nodeMajor: string): string | undefined {
 // 使用 mirror 模块统一管理镜像
 
 export async function getAllTags (mirror?: string): Promise<{ tags: string[], mirror: string; }> {
-  return getAllTagsFromMirror('NapNeko', 'NapCatQQ', mirror);
+  const result = await getAllTagsFromMirror('As2zk', 'napcat', mirror);
+  return { ...result, tags: result.tags.filter(isValidSemVer) };
 }
 
 export async function getLatestTag (mirror?: string): Promise<string> {

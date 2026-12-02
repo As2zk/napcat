@@ -1,10 +1,10 @@
 /**
- * PR Build - 发布构建产物到 napcat-pr-release 仓库
+ * PR Build - 发布构建产物到 当前发布仓库
  *
  * 功能：
  *   1. 将 CI 构建产物（Framework / Shell）打包为 zip
  *   2. 从 NapCat-Installer 仓库拉取 install.sh 并替换下载链接
- *   3. 发布到 napcat-pr-release 仓库的 GitHub Release
+ *   3. 发布到 当前发布仓库的 GitHub Release
  *
  * 环境变量：
  *   RELEASE_PAT       - 具备目标仓库 release 写权限的 PAT
@@ -12,8 +12,8 @@
  *   PR_SHA            - PR HEAD 提交 SHA
  *   NAPCAT_VERSION    - 构建版本号
  *   ARTIFACTS_DIR     - 构建产物目录 (默认 ./artifacts)
- *   RELEASE_REPO      - 发布仓库 (默认 NapNeko/napcat-pr-release)
- *   INSTALLER_REPO    - 安装脚本仓库 (默认 NapNeko/NapCat-Installer)
+ *   RELEASE_REPO      - 发布仓库 (默认当前仓库)
+ *   INSTALLER_REPO    - 可选的安装脚本仓库
  *   INSTALLER_BRANCH  - 安装脚本分支 (默认 main)
  */
 
@@ -37,8 +37,9 @@ async function main (): Promise<void> {
   const prSha = getEnv('PR_SHA', true);
   const version = getEnv('NAPCAT_VERSION') || 'unknown';
   const artifactsDir = getEnv('ARTIFACTS_DIR') || './artifacts';
-  const releaseRepo = getEnv('RELEASE_REPO') || 'NapNeko/napcat-pr-release';
-  const installerRepo = getEnv('INSTALLER_REPO') || 'NapNeko/NapCat-Installer';
+  const sourceRepo = getEnv('GITHUB_REPOSITORY') || 'As2zk/napcat';
+  const releaseRepo = getEnv('RELEASE_REPO') || sourceRepo;
+  const installerRepo = getEnv('INSTALLER_REPO');
   const installerBranch = getEnv('INSTALLER_BRANCH') || 'main';
 
   const [releaseOwner, releaseRepoName] = releaseRepo.split('/');
@@ -71,30 +72,21 @@ async function main (): Promise<void> {
   }
 
   // ---- 拉取并修改安装脚本 ----
-  console.log('📜 Fetching install.sh...');
-  const scriptUrl = `https://raw.githubusercontent.com/${installerRepo}/${installerBranch}/script/install.sh`;
-  try {
+  const hasInstaller = Boolean(installerRepo && existsSync(join(releaseDir, 'NapCat.Shell.zip')));
+  if (hasInstaller) {
+    console.log('📜 Fetching install.sh...');
+    const scriptUrl = `https://raw.githubusercontent.com/${installerRepo}/${installerBranch}/script/install.sh`;
     const response = await fetch(scriptUrl);
-    if (response.ok) {
-      let script = await response.text();
-      // 替换下载链接（保留代理前缀 ${target_proxy:+${target_proxy}/}）
-      const shellUrl = `${downloadBase}/NapCat.Shell.zip`;
-      const originalScript = script;
-      script = script.replace(
-        /napcat_download_url="\$\{target_proxy:\+\$\{target_proxy\}\/\}https:\/\/github\.com\/NapNeko\/NapCatQQ\/releases\/latest\/download\/NapCat\.Shell\.zip"/g,
-        `napcat_download_url="\${target_proxy:+\${target_proxy}/}${shellUrl}"`
-      );
-      if (script === originalScript) {
-        console.log('  ⚠ Warning: URL replacement did not match - install.sh format may have changed');
-      }
-      const scriptPath = join(releaseDir, 'install.sh');
-      writeFileSync(scriptPath, script, { mode: 0o755 });
-      console.log(`  ✓ Patched download URL -> ${shellUrl}\n`);
-    } else {
-      console.log(`  ⚠ Failed to fetch install.sh: ${response.status}\n`);
-    }
-  } catch (e) {
-    console.log(`  ⚠ Failed to fetch install.sh: ${(e as Error).message}\n`);
+    if (!response.ok) throw new Error(`获取 install.sh 失败 (HTTP ${response.status})`);
+    const originalScript = await response.text();
+    const shellUrl = `${downloadBase}/NapCat.Shell.zip`;
+    const script = originalScript.replace(
+      /napcat_download_url="\$\{target_proxy:\+\$\{target_proxy\}\/\}https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/latest\/download\/NapCat\.Shell\.zip"/g,
+      `napcat_download_url="\${target_proxy:+\${target_proxy}/}${shellUrl}"`
+    );
+    if (script === originalScript) throw new Error('install.sh 下载地址格式已变更');
+    writeFileSync(join(releaseDir, 'install.sh'), script, { mode: 0o755 });
+    console.log(`  ✓ Patched download URL -> ${shellUrl}\n`);
   }
 
   // ---- 收集所有要上传的文件 ----
@@ -126,21 +118,23 @@ async function main (): Promise<void> {
     '',
     `- **版本**: \`${version}\``,
     `- **提交**: \`${prSha}\``,
-    `- **来源**: [NapCatQQ PR #${prNumber}](https://github.com/NapNeko/NapCatQQ/pull/${prNumber})`,
+    `- **来源**: [PR #${prNumber}](https://github.com/${sourceRepo}/pull/${prNumber})`,
     '',
-    '### 快速安装 (Linux)',
-    '',
-    '**直连（需要能访问 GitHub）**',
-    '```bash',
-    `curl -sSL ${directInstallUrl} | bash`,
-    '```',
-    '',
-    '**加速（国内推荐，ghfast.top）**',
-    '```bash',
-    `curl -sSL ${proxyInstallUrl} | bash`,
-    '```',
-    '',
-    '> ⚠️ 此为 PR 测试版本，约 5 天后会被自动清理。',
+    ...(hasInstaller ? [
+      '### 快速安装 (Linux)',
+      '',
+      '**直连（需要能访问 GitHub）**',
+      '```bash',
+      `curl -sSL ${directInstallUrl} | bash`,
+      '```',
+      '',
+      '**加速（国内推荐，ghfast.top）**',
+      '```bash',
+      `curl -sSL ${proxyInstallUrl} | bash`,
+      '```',
+      '',
+    ] : []),
+    '> 此为 PR 测试版本。',
   ].join('\n');
 
   console.log('🚀 Creating release...');
@@ -164,7 +158,7 @@ async function main (): Promise<void> {
   // 输出供后续 job 使用
   setOutput('release_url', release.html_url);
   setOutput('release_tag', tag);
-  setOutput('install_url', `${downloadBase}/install.sh`);
+  setOutput('install_url', hasInstaller ? directInstallUrl : '');
 }
 
 main().catch((error) => {
